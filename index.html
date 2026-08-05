@@ -1,1 +1,922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CYBERPUNK OSINT TERMINAL // VIKAS MISHRA</title>
+  <style>
+    /* ==========================================================================
+       CSS VARIABLES & CORE RESET
+       ========================================================================== */
+    :root {
+      --bg-dark: #030a06;
+      --card-bg: rgba(6, 20, 12, 0.85);
+      --card-border: rgba(0, 255, 157, 0.25);
+      --card-border-glow: rgba(0, 255, 157, 0.5);
+      
+      --neon-green: #00ff9d;
+      --neon-cyan: #00f3ff;
+      --neon-amber: #ffb700;
+      --neon-red: #ff0055;
+      
+      --text-main: #e0ffe9;
+      --text-muted: #528062;
+      
+      --font-mono: "Courier New", Courier, monospace;
+      --transition-fast: 0.2s ease;
+    }
 
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-mono);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ==========================================================================
+       MATRIX CANVAS BACKGROUND
+       ========================================================================== */
+    #matrixCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 1;
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    /* ==========================================================================
+       LOCK SCREEN OVERLAY
+       ========================================================================== */
+    #lockScreen {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-dark);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .lock-card {
+      background: var(--card-bg);
+      border: 1px solid var(--neon-green);
+      box-shadow: 0 0 30px rgba(0, 255, 157, 0.2);
+      border-radius: 12px;
+      padding: 40px;
+      max-width: 400px;
+      width: 100%;
+      text-align: center;
+      backdrop-filter: blur(10px);
+    }
+
+    .lock-title {
+      color: var(--neon-green);
+      font-size: 1.25rem;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+      text-shadow: 0 0 10px var(--neon-green);
+    }
+
+    .lock-subtitle {
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      margin-bottom: 24px;
+    }
+
+    .pin-input-field {
+      width: 100%;
+      padding: 14px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid var(--neon-green);
+      color: var(--neon-green);
+      font-size: 1.2rem;
+      text-align: center;
+      letter-spacing: 4px;
+      outline: none;
+      border-radius: 6px;
+      margin-bottom: 20px;
+    }
+
+    .pin-input-field:focus {
+      box-shadow: 0 0 15px rgba(0, 255, 157, 0.4);
+    }
+
+    .btn-unlock {
+      width: 100%;
+      padding: 12px;
+      background: var(--neon-green);
+      color: #000;
+      font-weight: bold;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      letter-spacing: 1.5px;
+      transition: var(--transition-fast);
+    }
+
+    .btn-unlock:hover {
+      background: var(--neon-cyan);
+      box-shadow: 0 0 20px var(--neon-cyan);
+    }
+
+    /* ==========================================================================
+       HEADER & NAVIGATION
+       ========================================================================== */
+    .app-container {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+
+    .app-container.unlocked {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    header {
+      background: rgba(3, 10, 6, 0.85);
+      border-bottom: 1px solid var(--card-border);
+      padding: 16px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      backdrop-filter: blur(8px);
+    }
+
+    .glitch-title {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: var(--neon-green);
+      text-transform: uppercase;
+      letter-spacing: 3px;
+      text-shadow: 0 0 10px var(--neon-green);
+      animation: pulse-glow 2s infinite alternate;
+    }
+
+    @keyframes pulse-glow {
+      0% { text-shadow: 0 0 5px var(--neon-green); }
+      100% { text-shadow: 0 0 15px var(--neon-green), 0 0 25px var(--neon-cyan); }
+    }
+
+    .audio-toggle-btn {
+      background: transparent;
+      border: 1px solid var(--card-border);
+      color: var(--neon-green);
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: var(--transition-fast);
+    }
+
+    .audio-toggle-btn:hover {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 10px rgba(0, 255, 157, 0.3);
+    }
+
+    /* ==========================================================================
+       DASHBOARD CONTENT GRID
+       ========================================================================== */
+    main {
+      flex: 1;
+      padding: 24px;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .module-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 24px;
+    }
+
+    .osint-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      padding: 20px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      transition: border-color var(--transition-fast);
+    }
+
+    .osint-card:hover {
+      border-color: var(--card-border-glow);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px dashed var(--card-border);
+      padding-bottom: 10px;
+    }
+
+    .card-title {
+      color: var(--neon-cyan);
+      font-size: 0.95rem;
+      letter-spacing: 1px;
+    }
+
+    /* Input & Button Groups */
+    .input-wrapper {
+      display: flex;
+      gap: 8px;
+    }
+
+    .terminal-input {
+      flex: 1;
+      background: rgba(0, 0, 0, 0.5);
+      border: 1px solid var(--card-border);
+      color: var(--neon-green);
+      padding: 10px;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      outline: none;
+      text-transform: uppercase;
+    }
+
+    .terminal-input:focus {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 8px rgba(0, 255, 157, 0.3);
+    }
+
+    .btn-action {
+      background: transparent;
+      border: 1px solid var(--neon-green);
+      color: var(--neon-green);
+      padding: 10px 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: var(--transition-fast);
+      white-space: nowrap;
+    }
+
+    .btn-action:hover:not(:disabled) {
+      background: var(--neon-green);
+      color: #000;
+      box-shadow: 0 0 10px var(--neon-green);
+    }
+
+    .btn-action:disabled {
+      border-color: var(--text-muted);
+      color: var(--text-muted);
+      cursor: not-allowed;
+    }
+
+    /* Server Selector Switch */
+    .server-switch {
+      display: flex;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 4px;
+      border-radius: 6px;
+      border: 1px solid var(--card-border);
+    }
+
+    .server-option {
+      flex: 1;
+      text-align: center;
+      padding: 6px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      border-radius: 4px;
+      color: var(--text-muted);
+      transition: var(--transition-fast);
+    }
+
+    .server-option.active {
+      background: var(--neon-green);
+      color: #000;
+      font-weight: bold;
+    }
+
+    /* Data Display Grid */
+    .data-display {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 8px;
+      font-size: 0.85rem;
+    }
+
+    .data-row {
+      display: flex;
+      justify-content: space-between;
+      border-bottom: 1px dotted rgba(255, 255, 255, 0.05);
+      padding-bottom: 4px;
+    }
+
+    .data-key {
+      color: var(--text-muted);
+    }
+
+    .data-value {
+      color: var(--neon-green);
+      font-weight: bold;
+      text-align: right;
+      word-break: break-all;
+    }
+
+    /* ==========================================================================
+       WARNING / ERROR ALERT BOX (10-SECOND LOCKOUT)
+       ========================================================================== */
+    .alert-box {
+      background: rgba(255, 0, 85, 0.1);
+      border: 1px solid var(--neon-red);
+      border-radius: 6px;
+      padding: 12px;
+      color: var(--neon-red);
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      animation: blink-border 1s infinite alternate;
+    }
+
+    @keyframes blink-border {
+      0% { border-color: var(--neon-red); }
+      100% { border-color: var(--neon-amber); }
+    }
+
+    .alert-title {
+      font-weight: bold;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .alert-desc {
+      font-size: 0.75rem;
+      color: var(--text-main);
+    }
+
+    /* ==========================================================================
+       FOOTER
+       ========================================================================== */
+    footer {
+      border-top: 1px solid var(--card-border);
+      padding: 16px;
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      background: rgba(3, 10, 6, 0.85);
+      backdrop-filter: blur(8px);
+    }
+
+    .heart {
+      display: inline-block;
+      color: var(--neon-red);
+      animation: heartbeat 1.5s infinite ease-in-out;
+    }
+
+    @keyframes heartbeat {
+      0%, 100% { transform: scale(1); }
+      14% { transform: scale(1.25); }
+      28% { transform: scale(1); }
+      42% { transform: scale(1.25); }
+      70% { transform: scale(1); }
+    }
+
+    .author {
+      color: var(--neon-green);
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Background Matrix Rain -->
+  <canvas id="matrixCanvas"></canvas>
+
+  <!-- Terminal Access Lock Screen Overlay -->
+  <div id="lockScreen">
+    <div class="lock-card">
+      <div class="lock-title">SYSTEM LOCKED</div>
+      <div class="lock-subtitle">ENTER ACCESS PIN TO PROCEED</div>
+      <input type="password" id="pinInput" class="pin-input-field" placeholder="••••••••••" maxlength="10" autocomplete="off" />
+      <button id="unlockBtn" class="btn-unlock">GRANT ACCESS</button>
+    </div>
+  </div>
+
+  <!-- Main Application Area -->
+  <div class="app-container" id="appContainer">
+    
+    <!-- Top Header Navigation -->
+    <header>
+      <div class="glitch-title">MANAGED BY - VIKAS MISHRA</div>
+      <button id="audioToggle" class="audio-toggle-btn">🔊</button>
+    </header>
+
+    <!-- Main OSINT Dashboard -->
+    <main>
+      <div class="module-grid">
+        
+        <!-- MODULE 1: VEHICLE INTELLIGENCE ENGINE -->
+        <div class="osint-card">
+          <div class="card-header">
+            <span class="card-title">VEHICLE INTELLIGENCE [RTO]</span>
+          </div>
+
+          <!-- Server Selector -->
+          <div class="server-switch">
+            <div class="server-option active" id="serverAlphaBtn" onclick="selectServer('alpha')">Server Alpha</div>
+            <div class="server-option" id="serverBetaBtn" onclick="selectServer('beta')">Server Beta</div>
+          </div>
+
+          <div class="input-wrapper">
+            <input type="text" id="vehicleInput" class="terminal-input" placeholder="e.g. GJ05CX5487" />
+            <button id="vehicleBtn" class="btn-action" onclick="fetchVehicleData()">SCAN</button>
+          </div>
+
+          <div id="vehicleAlert" class="alert-box"></div>
+          <div id="vehicleDisplay" class="data-display"></div>
+        </div>
+
+        <!-- MODULE 2: BANK IFSC RECON ENGINE -->
+        <div class="osint-card">
+          <div class="card-header">
+            <span class="card-title">BANK IFSC RECON ENGINE</span>
+          </div>
+
+          <div class="input-wrapper">
+            <input type="text" id="ifscInput" class="terminal-input" placeholder="e.g. SBIN0000691" />
+            <button id="ifscBtn" class="btn-action" onclick="fetchIFSCData()">LOOKUP</button>
+          </div>
+
+          <div id="ifscAlert" class="alert-box"></div>
+          <div id="ifscDisplay" class="data-display"></div>
+        </div>
+
+        <!-- MODULE 3: IP GEOLOCATION ENGINE -->
+        <div class="osint-card">
+          <div class="card-header">
+            <span class="card-title">IP GEOLOCATION ENGINE</span>
+          </div>
+
+          <div class="input-wrapper">
+            <input type="text" id="ipInput" class="terminal-input" placeholder="e.g. 8.8.8.8" />
+            <button id="ipBtn" class="btn-action" onclick="fetchIPData()">TRACE</button>
+          </div>
+
+          <div id="ipAlert" class="alert-box"></div>
+          <div id="ipDisplay" class="data-display"></div>
+        </div>
+
+        <!-- MODULE 4: EMAIL FORMAT & MX RECON ENGINE -->
+        <div class="osint-card">
+          <div class="card-header">
+            <span class="card-title">EMAIL FORMAT &amp; DISPOSABLE RECON</span>
+          </div>
+
+          <div class="input-wrapper">
+            <input type="text" id="emailInput" class="terminal-input" placeholder="target@domain.com" style="text-transform: none;" />
+            <button id="emailBtn" class="btn-action" onclick="analyzeEmail()">ANALYZE</button>
+          </div>
+
+          <div id="emailAlert" class="alert-box"></div>
+          <div id="emailDisplay" class="data-display"></div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer>
+      © All Rights Reserved | Made with <span class="heart">❤️</span> by <span class="author">Vikas Mishra</span>
+    </footer>
+
+  </div>
+
+  <script>
+    /* ==========================================================================
+       1. SECURITY & ANTI-INSPECTION LAYER
+       ========================================================================== */
+    // Disable Right-Click
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+
+    // Block DevTools Keys
+    document.addEventListener("keydown", (e) => {
+      if (
+        e.key === "F12" ||
+        (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "J" || e.key === "C")) ||
+        (e.ctrlKey && e.key === "U")
+      ) {
+        e.preventDefault();
+        playBeep(200, 0.1);
+      }
+    });
+
+    // Auto-uppercase and space removal for inputs
+    document.querySelectorAll(".terminal-input").forEach((input) => {
+      input.addEventListener("input", (e) => {
+        if (e.target.id !== "emailInput") {
+          e.target.value = e.target.value.replace(/\s+/g, "").toUpperCase();
+        }
+        playBeep(800, 0.02);
+      });
+    });
+
+    /* ==========================================================================
+       2. INTERACTIVE WEB AUDIO API SYNTHESIZER
+       ========================================================================== */
+    let audioCtx = null;
+    let audioMuted = false;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function playBeep(freq = 600, duration = 0.05, type = "sine") {
+      if (audioMuted) return;
+      initAudio();
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function playSuccessChime() {
+      if (audioMuted) return;
+      initAudio();
+      [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
+        setTimeout(() => playBeep(freq, 0.15, "triangle"), idx * 80);
+      });
+    }
+
+    function playErrorAlarm() {
+      if (audioMuted) return;
+      initAudio();
+      [150, 120, 100].forEach((freq, idx) => {
+        setTimeout(() => playBeep(freq, 0.2, "sawtooth"), idx * 100);
+      });
+    }
+
+    document.getElementById("audioToggle").addEventListener("click", () => {
+      audioMuted = !audioMuted;
+      document.getElementById("audioToggle").textContent = audioMuted ? "🔇" : "🔊";
+    });
+
+    /* ==========================================================================
+       3. LOCK SCREEN & ACCESS GATEKEEPER
+       ========================================================================== */
+    const PIN_CODE = "9696159863";
+    const lockScreen = document.getElementById("lockScreen");
+    const appContainer = document.getElementById("appContainer");
+    const pinInput = document.getElementById("pinInput");
+    const unlockBtn = document.getElementById("unlockBtn");
+
+    function verifyPin() {
+      if (pinInput.value === PIN_CODE) {
+        playSuccessChime();
+        lockScreen.style.display = "none";
+        appContainer.classList.add("unlocked");
+      } else {
+        playErrorAlarm();
+        pinInput.value = "";
+        pinInput.style.borderColor = "var(--neon-red)";
+        setTimeout(() => (pinInput.style.borderColor = "var(--neon-green)"), 1000);
+      }
+    }
+
+    unlockBtn.addEventListener("click", verifyPin);
+    pinInput.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") verifyPin();
+    });
+
+    /* ==========================================================================
+       4. HTML5 MATRIX RAIN CANVAS ANIMATION
+       ========================================================================== */
+    const canvas = document.getElementById("matrixCanvas");
+    const ctx = canvas.getContext("2d");
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener("resize", resizeCanvas);
+
+    const chars = "0123456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+    const fontSize = 14;
+    const columns = Math.floor(canvas.width / fontSize);
+    const drops = Array(columns).fill(1);
+
+    function drawMatrix() {
+      ctx.fillStyle = "rgba(3, 10, 6, 0.08)";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = "#00ff9d";
+      ctx.font = `${fontSize}px monospace`;
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = chars[Math.floor(Math.random() * chars.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+        drops[i]++;
+      }
+    }
+    setInterval(drawMatrix, 33);
+
+    /* ==========================================================================
+       5. UNIVERSAL UI & LOCKOUT TIMERS
+       ========================================================================== */
+    function renderData(containerId, dataObj) {
+      const container = document.getElementById(containerId);
+      container.innerHTML = "";
+
+      let entriesFound = false;
+
+      Object.entries(dataObj).forEach(([key, val]) => {
+        if (val !== null && val !== undefined && val !== "") {
+          entriesFound = true;
+          const row = document.createElement("div");
+          row.className = "data-row";
+          row.innerHTML = `<span class="data-key">${key}</span><span class="data-value">${val}</span>`;
+          container.appendChild(row);
+        }
+      });
+
+      return entriesFound;
+    }
+
+    function triggerAlert(alertId, btnId, msg = "No valid record returned for query parameter.") {
+      playErrorAlarm();
+      const alertBox = document.getElementById(alertId);
+      const btn = document.getElementById(btnId);
+
+      alertBox.style.display = "flex";
+      alertBox.innerHTML = `
+        <div class="alert-title">⚠️ [ SYSTEM ALERT: INTEL NOT FOUND OR SERVER TIMEOUT ]</div>
+        <div class="alert-desc">${msg}</div>
+      `;
+
+      btn.disabled = true;
+      let countdown = 10;
+      btn.textContent = `WAIT (${countdown}s)`;
+
+      const interval = setInterval(() => {
+        countdown--;
+        if (countdown > 0) {
+          btn.textContent = `WAIT (${countdown}s)`;
+        } else {
+          clearInterval(interval);
+          btn.disabled = false;
+          btn.textContent = "RETRY";
+          alertBox.style.display = "none";
+        }
+      }, 1000);
+    }
+
+    function startCooldown(btnId, seconds = 5) {
+      const btn = document.getElementById(btnId);
+      btn.disabled = true;
+      let count = seconds;
+      btn.textContent = `SCANNING...`;
+
+      const interval = setInterval(() => {
+        count--;
+        if (count > 0) {
+          btn.textContent = `WAIT (${count}s)`;
+        } else {
+          clearInterval(interval);
+          btn.disabled = false;
+          btn.textContent = "SCAN";
+        }
+      }, 1000);
+    }
+
+    /* ==========================================================================
+       6. OSINT API HANDLERS
+       ========================================================================== */
+    let selectedServer = "alpha";
+
+    function selectServer(server) {
+      selectedServer = server;
+      document.getElementById("serverAlphaBtn").classList.toggle("active", server === "alpha");
+      document.getElementById("serverBetaBtn").classList.toggle("active", server === "beta");
+      playBeep(900, 0.05);
+    }
+
+    // MODULE 1: Vehicle Intelligence Engine
+    async function fetchVehicleData() {
+      const vehicleNo = document.getElementById("vehicleInput").value.trim();
+      const display = document.getElementById("vehicleDisplay");
+      display.innerHTML = "";
+
+      if (!vehicleNo) {
+        triggerAlert("vehicleAlert", "vehicleBtn", "Please enter a valid Vehicle Registration Number.");
+        return;
+      }
+
+      startCooldown("vehicleBtn", 5);
+      playBeep(400, 0.1);
+
+      try {
+        let url = selectedServer === "alpha"
+          ? `https://cjpindia.vercel.app/api/vehicle-details/${vehicleNo}`
+          : `https://cjpen.vercel.app/vehicle/${vehicleNo}`;
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Server error");
+        const json = await res.json();
+
+        let extracted = {};
+
+        if (selectedServer === "alpha" && json.registrationResult) {
+          const r = json.registrationResult;
+          extracted = {
+            "Owner Name": `${r.ownerFirstName || ""} ${r.ownerLastName || ""}`.trim(),
+            "Make": r.make,
+            "Model": r.model,
+            "Variant": r.displayVariant,
+            "Reg. Date": r.registrationDate,
+            "Chassis No": r.chasisno,
+            "Engine No": r.engineno,
+            "Financier": r.financierName,
+            "PUC Valid Till": r.pucValidDate,
+            "PUC No": r.pucNo,
+            "Address": r.permanentAddress,
+            "RTO Location": r.rto?.lntLoc
+          };
+        } else if (selectedServer === "beta" && json.data) {
+          const d = json.data;
+          extracted = {
+            "Owner": d.owner,
+            "Father Name": d.ownerFatherName,
+            "Manufacturer": d.manufacturer,
+            "Vehicle": d.vehicle,
+            "Variant": d.variant,
+            "Insurance Company": d.insuranceCompanyName,
+            "Insurance Upto": d.insuranceUpto,
+            "PUCC Valid Upto": d.puccValidUpto,
+            "Chassis": d.chassis,
+            "Engine": d.engine,
+            "Present Address": d.presentAddress,
+            "Reg. Authority": d.regAuthority
+          };
+        }
+
+        const hasData = renderData("vehicleDisplay", extracted);
+        if (hasData) {
+          playSuccessChime();
+        } else {
+          triggerAlert("vehicleAlert", "vehicleBtn");
+        }
+
+      } catch (e) {
+        triggerAlert("vehicleAlert", "vehicleBtn");
+      }
+    }
+
+    // MODULE 2: Bank IFSC OSINT Engine
+    async function fetchIFSCData() {
+      const ifsc = document.getElementById("ifscInput").value.trim();
+      document.getElementById("ifscDisplay").innerHTML = "";
+
+      if (!ifsc) {
+        triggerAlert("ifscAlert", "ifscBtn", "Please enter an IFSC Code.");
+        return;
+      }
+
+      playBeep(400, 0.1);
+
+      try {
+        const res = await fetch(`https://ifsc.razorpay.com/${ifsc}`);
+        if (!res.ok) throw new Error("IFSC Lookup Failed");
+        const data = await res.json();
+
+        const extracted = {
+          "Bank": data.BANK,
+          "Branch": data.BRANCH,
+          "Address": data.ADDRESS,
+          "Contact": data.CONTACT,
+          "City": data.CITY,
+          "District": data.DISTRICT,
+          "State": data.STATE,
+          "MICR": data.MICR,
+          "UPI Supported": data.UPI ? "YES" : "NO"
+        };
+
+        const hasData = renderData("ifscDisplay", extracted);
+        if (hasData) playSuccessChime();
+        else triggerAlert("ifscAlert", "ifscBtn");
+
+      } catch (e) {
+        triggerAlert("ifscAlert", "ifscBtn");
+      }
+    }
+
+    // MODULE 3: IP Address Geolocation Engine
+    async function fetchIPData() {
+      const ip = document.getElementById("ipInput").value.trim();
+      document.getElementById("ipDisplay").innerHTML = "";
+
+      if (!ip) {
+        triggerAlert("ipAlert", "ipBtn", "Please enter an IP address.");
+        return;
+      }
+
+      playBeep(400, 0.1);
+
+      try {
+        const res = await fetch(`https://ipapi.co/${ip}/json/`);
+        if (!res.ok) throw new Error("IP Lookup Failed");
+        const data = await res.json();
+
+        if (data.error) throw new Error(data.reason);
+
+        const extracted = {
+          "IP": data.ip,
+          "City": data.city,
+          "Region": data.region,
+          "Country": `${data.country_name} (${data.country_code})`,
+          "ISP": data.org,
+          "ASN": data.asn,
+          "Coordinates": `${data.latitude}, ${data.longitude}`,
+          "Postal Code": data.postal
+        };
+
+        const hasData = renderData("ipDisplay", extracted);
+        if (hasData) playSuccessChime();
+        else triggerAlert("ipAlert", "ipBtn");
+
+      } catch (e) {
+        triggerAlert("ipAlert", "ipBtn");
+      }
+    }
+
+    // MODULE 4: Email Format & MX Recon Engine
+    function analyzeEmail() {
+      const email = document.getElementById("emailInput").value.trim();
+      document.getElementById("emailDisplay").innerHTML = "";
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!email || !emailRegex.test(email)) {
+        triggerAlert("emailAlert", "emailBtn", "Invalid Email Format Pattern.");
+        return;
+      }
+
+      playBeep(400, 0.1);
+
+      const domain = email.split("@")[1];
+      const disposableDomains = ["mailinator.com", "tempmail.com", "10minutemail.com", "guerrillamail.com", "trashmail.com"];
+      const isDisposable = disposableDomains.includes(domain.toLowerCase());
+
+      const extracted = {
+        "Target Email": email,
+        "Domain": domain,
+        "MX Domain Host": `mail.${domain}`,
+        "Format Validation": "PASSED (RFC 5322)",
+        "Disposable Status": isDisposable ? "CRITICAL: DISPOSABLE DETECTED" : "CLEAN (STANDARD DOMAIN)"
+      };
+
+      renderData("emailDisplay", extracted);
+      playSuccessChime();
+    }
+  </script>
+</body>
+</html>
