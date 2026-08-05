@@ -2,28 +2,24 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>National Intelligence & Vehicle OSINT Command Matrix</title>
-    <!-- Inter Font -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-    
     <style>
+        /* ==========================================================================
+           1. CORE SYSTEM VARIABLES & CMYK PALETTE
+           ========================================================================== */
         :root {
             --bg-obsidian: #050608;
-            --bg-gradient-end: #0F121C;
-            --cyan-core: #00E5FF;
-            --magenta-plasma: #FF007F;
-            --gold-seal: #FFD700;
-            --green-active: #00FF87;
-            --surface-charcoal: rgba(10, 14, 23, 0.78);
-            --border-gradient: linear-gradient(135deg, rgba(0, 229, 255, 0.35), rgba(255, 0, 127, 0.2));
-            --border-glow: linear-gradient(135deg, rgba(0, 229, 255, 0.8), rgba(255, 0, 127, 0.6));
-            --text-main: #F0F4F8;
-            --text-muted: #8E9BAE;
-            --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-            --font-mono: 'JetBrains Mono', monospace;
+            --bg-mesh-end: #0F121C;
+            --cmyk-cyan: #00E5FF;
+            --cmyk-magenta: #FF007F;
+            --cmyk-gold: #FFD700;
+            --surface-charcoal: rgba(10, 14, 23, 0.75);
+            --surface-border: linear-gradient(135deg, rgba(0,229,255,0.3), rgba(255,0,127,0.15));
+            --text-primary: #F0F4F8;
+            --text-secondary: #94A3B8;
+            --font-main: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+            --font-mono: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
         }
 
         * {
@@ -35,816 +31,658 @@
         }
 
         body {
-            background: radial-gradient(circle at 50% 20%, #0c101d 0%, var(--bg-obsidian) 70%);
-            color: var(--text-main);
-            font-family: var(--font-sans);
+            background: radial-gradient(circle at 50% 0%, #0F121C 0%, #050608 100%);
+            color: var(--text-primary);
+            font-family: var(--font-main);
             font-variant-numeric: tabular-nums;
             min-height: 100vh;
-            overflow-x: hidden;
-            position: relative;
             display: flex;
             flex-direction: column;
+            overflow-x: hidden;
+            position: relative;
         }
 
-        /* Ambient Mesh & Grid Overlay */
+        /* Subtle Background Grid Animation */
         body::before {
-            content: '';
+            content: "";
             position: fixed;
-            top: 0; left: 0; width: 100%; height: 100%;
+            top: 0; left: 0; width: 100vw; height: 100vh;
             background-image: 
                 linear-gradient(rgba(0, 229, 255, 0.03) 1px, transparent 1px),
                 linear-gradient(90deg, rgba(0, 229, 255, 0.03) 1px, transparent 1px);
             background-size: 30px 30px;
-            pointer-events: none;
             z-index: 0;
+            pointer-events: none;
         }
 
-        /* Glassmorphism Container Utility */
-        .glass-panel {
+        /* ==========================================================================
+           2. GATEKEEPER LOCKSCREEN (AUTHENTICATION OVERLAY)
+           ========================================================================== */
+        #gatekeeper-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(5, 6, 8, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .auth-card {
             background: var(--surface-charcoal);
-            backdrop-filter: blur(25px);
-            -webkit-backdrop-filter: blur(25px);
-            border: 1px solid transparent;
-            border-image: var(--border-gradient) 1;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--cmyk-cyan);
+            box-shadow: 0 0 30px rgba(0, 229, 255, 0.2), inset 0 0 15px rgba(0, 229, 255, 0.1);
+            border-radius: 12px;
+            padding: 30px;
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
             position: relative;
-            z-index: 1;
         }
 
-        /* Header Layout */
-        header {
+        .auth-card h2 {
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            color: var(--cmyk-cyan);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .auth-card p {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+
+        .auth-input {
             width: 100%;
-            padding: 1rem 2rem;
+            padding: 14px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(0, 229, 255, 0.3);
+            border-radius: 6px;
+            color: var(--cmyk-cyan);
+            font-family: var(--font-mono);
+            font-size: 1.2rem;
+            letter-spacing: 4px;
+            text-align: center;
+            outline: none;
+            margin-bottom: 16px;
+            transition: all 0.3s ease;
+        }
+
+        .auth-input:focus {
+            border-color: var(--cmyk-magenta);
+            box-shadow: 0 0 15px rgba(255, 0, 127, 0.3);
+        }
+
+        .auth-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(90deg, var(--cmyk-cyan), var(--cmyk-magenta));
+            border: none;
+            border-radius: 6px;
+            color: #000;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .auth-btn:hover { opacity: 0.9; }
+
+        /* ==========================================================================
+           3. COMMAND HEADER & SYSTEM BRANDING
+           ========================================================================== */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 15px 20px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid rgba(0, 229, 255, 0.15);
-            background: rgba(5, 6, 8, 0.85);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            background: rgba(10, 14, 23, 0.8);
             backdrop-filter: blur(15px);
-            position: sticky;
-            top: 0;
-            z-index: 100;
+            flex-wrap: wrap;
+            gap: 10px;
         }
 
-        .brand-title-wrap {
-            display: flex;
-            flex-direction: column;
-            gap: 2px;
-        }
-
-        .brand-sub {
-            font-size: 0.65rem;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            color: var(--cyan-core);
-            font-family: var(--font-mono);
-            font-weight: 700;
-        }
-
-        .brand-heading {
-            font-size: 1.1rem;
-            font-weight: 800;
-            letter-spacing: 1px;
-            text-transform: uppercase;
-            background: linear-gradient(90deg, #FFFFFF, #B0C4DE);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-
-        .banner-center {
-            text-align: center;
-            padding: 0.4rem 1.5rem;
-            border-radius: 50px;
-            border: 1px solid rgba(0, 229, 255, 0.2);
-            background: rgba(10, 14, 23, 0.6);
+        .brand-container {
             display: flex;
             align-items: center;
             gap: 12px;
         }
 
-        .managed-by {
-            font-size: 0.75rem;
-            font-weight: 700;
+        .brand-title {
+            font-size: clamp(0.9rem, 2vw, 1.2rem);
+            font-weight: 800;
             letter-spacing: 1.5px;
-            background: linear-gradient(90deg, var(--cyan-core), var(--magenta-plasma), var(--cyan-core));
-            background-size: 200% auto;
+            background: linear-gradient(90deg, var(--cmyk-cyan), var(--cmyk-magenta));
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            animation: textShimmer 4s linear infinite;
-            text-transform: uppercase;
+            animation: gradientShift 6s infinite alternate;
         }
 
-        @keyframes textShimmer {
-            to { background-position: 200% center; }
+        @keyframes gradientShift {
+            0% { filter: hue-rotate(0deg); }
+            100% { filter: hue-rotate(45deg); }
         }
 
         .status-pill {
             display: inline-flex;
             align-items: center;
             gap: 6px;
-            font-size: 0.65rem;
-            font-family: var(--font-mono);
-            padding: 2px 8px;
-            border-radius: 12px;
-            background: rgba(0, 255, 135, 0.1);
-            color: var(--green-active);
-            border: 1px solid rgba(0, 255, 135, 0.3);
+            background: rgba(0, 229, 255, 0.1);
+            border: 1px solid var(--cmyk-cyan);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            color: var(--cmyk-cyan);
+            letter-spacing: 0.5px;
         }
 
-        .status-dot {
+        .pulse-dot {
             width: 6px;
             height: 6px;
+            background: #00FF66;
             border-radius: 50%;
-            background: var(--green-active);
-            box-shadow: 0 0 8px var(--green-active);
-            animation: pulseDot 1.5s infinite;
+            box-shadow: 0 0 8px #00FF66;
+            animation: pulse 1.5s infinite;
         }
 
-        @keyframes pulseDot {
+        @keyframes pulse {
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.4; transform: scale(0.8); }
         }
 
-        .header-controls {
+        .header-actions {
             display: flex;
             align-items: center;
-            gap: 15px;
+            gap: 12px;
         }
 
-        .btn-audio {
-            background: rgba(0, 229, 255, 0.05);
-            border: 1px solid rgba(0, 229, 255, 0.3);
-            color: var(--cyan-core);
-            padding: 6px 14px;
+        .audio-toggle {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: var(--text-primary);
+            padding: 6px 12px;
             border-radius: 4px;
-            font-family: var(--font-mono);
             font-size: 0.75rem;
             cursor: pointer;
-            transition: all 0.2s ease;
-            display: flex;
-            align-items: center;
-            gap: 6px;
+            transition: all 0.3s;
         }
 
-        .btn-audio:hover {
-            background: rgba(0, 229, 255, 0.15);
-            box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
+        .audio-toggle:hover {
+            border-color: var(--cmyk-cyan);
+            color: var(--cmyk-cyan);
         }
 
-        /* Main Workspace Layout */
+        /* ==========================================================================
+           4. MAIN CONTROLLER & SEARCH TABS
+           ========================================================================== */
         main {
+            position: relative;
+            z-index: 5;
             flex: 1;
             max-width: 1400px;
             width: 100%;
             margin: 0 auto;
-            padding: 2rem;
+            padding: 20px;
             display: flex;
             flex-direction: column;
-            gap: 2rem;
-            z-index: 1;
+            gap: 20px;
         }
 
-        /* Navigation Tabs */
-        .module-tabs {
+        .search-panel {
+            background: var(--surface-charcoal);
+            border: 1px solid rgba(0, 229, 255, 0.2);
+            border-radius: 12px;
+            padding: 20px;
+            backdrop-filter: blur(25px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .tab-group {
             display: flex;
-            gap: 1rem;
+            gap: 10px;
+            margin-bottom: 15px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-            padding-bottom: 2px;
+            padding-bottom: 10px;
+            overflow-x: auto;
         }
 
         .tab-btn {
             background: transparent;
             border: none;
-            color: var(--text-muted);
-            font-family: var(--font-sans);
-            font-weight: 600;
+            color: var(--text-secondary);
+            padding: 8px 16px;
             font-size: 0.85rem;
-            padding: 0.75rem 1.5rem;
+            font-weight: 600;
             cursor: pointer;
-            position: relative;
-            transition: all 0.2s;
-            letter-spacing: 1px;
-            text-transform: uppercase;
+            border-radius: 4px;
+            transition: all 0.3s;
+            white-space: nowrap;
         }
 
         .tab-btn.active {
-            color: var(--cyan-core);
+            background: rgba(0, 229, 255, 0.15);
+            color: var(--cmyk-cyan);
+            border: 1px solid var(--cmyk-cyan);
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.2);
         }
 
-        .tab-btn.active::after {
-            content: '';
-            position: absolute;
-            bottom: -2px;
-            left: 0;
-            width: 100%;
-            height: 2px;
-            background: var(--cyan-core);
-            box-shadow: 0 0 8px var(--cyan-core);
-        }
-
-        /* Search Section */
-        .search-console {
-            padding: 1.5rem;
-            border-radius: 8px;
+        .input-box-wrapper {
             display: flex;
-            flex-direction: column;
-            gap: 1rem;
+            gap: 10px;
+            flex-wrap: wrap;
         }
 
-        .endpoint-selector {
-            display: flex;
-            gap: 1.5rem;
-            align-items: center;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            font-family: var(--font-mono);
-        }
-
-        .radio-label {
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            cursor: pointer;
-            color: var(--text-muted);
-            transition: color 0.2s;
-        }
-
-        .radio-label:hover, .radio-label.active {
-            color: var(--cyan-core);
-        }
-
-        .radio-label input[type="radio"] {
-            accent-color: var(--cyan-core);
-            cursor: pointer;
-        }
-
-        .search-bar-wrap {
-            display: flex;
-            gap: 1rem;
-            align-items: center;
-        }
-
-        .input-container {
+        .query-input {
             flex: 1;
-            position: relative;
-        }
-
-        .search-input {
-            width: 100%;
-            background: rgba(5, 6, 8, 0.8);
-            border: 1px solid rgba(0, 229, 255, 0.25);
-            padding: 1rem 1.25rem;
+            min-width: 260px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 12px 16px;
             border-radius: 6px;
-            color: #FFFFFF;
+            color: var(--text-primary);
             font-family: var(--font-mono);
-            font-size: 1.1rem;
-            letter-spacing: 2px;
-            outline: none;
-            transition: all 0.3s ease;
-        }
-
-        .search-input:focus {
-            border-color: var(--cyan-core);
-            box-shadow: 0 0 15px rgba(0, 229, 255, 0.2);
-        }
-
-        .btn-trigger {
-            background: linear-gradient(135deg, rgba(0, 229, 255, 0.2), rgba(255, 0, 127, 0.2));
-            border: 1px solid var(--cyan-core);
-            color: #FFFFFF;
-            font-family: var(--font-mono);
-            font-weight: 700;
-            font-size: 0.9rem;
-            padding: 0 2rem;
-            height: 54px;
-            border-radius: 6px;
-            cursor: pointer;
-            letter-spacing: 1.5px;
+            font-size: 1rem;
             text-transform: uppercase;
-            transition: all 0.2s;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .query-input:focus {
+            border-color: var(--cmyk-cyan);
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.25);
+        }
+
+        .exec-btn {
+            background: linear-gradient(135deg, var(--cmyk-cyan), #0099ff);
+            color: #000;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 140px;
             display: flex;
-            align-items: center;
             justify-content: center;
-            min-width: 180px;
+            align-items: center;
         }
 
-        .btn-trigger:hover:not(:disabled) {
-            background: linear-gradient(135deg, rgba(0, 229, 255, 0.4), rgba(255, 0, 127, 0.4));
-            box-shadow: 0 0 20px rgba(0, 229, 255, 0.4);
-            transform: translateY(-1px);
-        }
-
-        .btn-trigger:disabled {
-            opacity: 0.5;
+        .exec-btn:disabled {
+            background: #334155;
+            color: #64748B;
             cursor: not-allowed;
-            border-color: var(--text-muted);
+            box-shadow: none;
         }
 
-        /* Dossier Command Board */
-        .dossier-wrapper {
-            display: flex;
-            flex-direction: column;
-            gap: 0;
+        /* ==========================================================================
+           5. UNIFIED HOLOGRAM DOSSIER (SINGLE SEAMLESS PANEL)
+           ========================================================================== */
+        .dossier-panel {
+            background: var(--surface-charcoal);
+            border: 1px solid rgba(0, 229, 255, 0.3);
             border-radius: 12px;
+            padding: clamp(15px, 3vw, 30px);
+            backdrop-filter: blur(25px);
+            box-shadow: 0 0 40px rgba(0, 0, 0, 0.8);
+            display: none;
+            animation: fadeIn 0.4s ease-out forwards;
+            position: relative;
             overflow: hidden;
-            border: 1px solid rgba(0, 229, 255, 0.2);
-            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
         }
 
-        /* Header Ribbon */
-        .dossier-ribbon {
-            background: linear-gradient(90deg, rgba(15, 18, 28, 0.95), rgba(5, 6, 8, 0.95));
-            padding: 1.5rem 2rem;
-            border-bottom: 1px solid rgba(0, 229, 255, 0.15);
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Top Vehicle Ribbon Display */
+        .dossier-header-ribbon {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 1px dashed rgba(0, 229, 255, 0.3);
+            margin-bottom: 25px;
             flex-wrap: wrap;
-            gap: 1.5rem;
+            gap: 15px;
         }
 
-        .plate-container {
-            display: flex;
-            align-items: center;
-            gap: 1rem;
-        }
-
-        .reg-plate {
-            background: linear-gradient(145deg, #181D2B, #0B0E17);
-            border: 2px solid rgba(255, 255, 255, 0.2);
+        .plate-box {
+            background: linear-gradient(145deg, #1e293b, #0f172a);
+            border: 2px solid var(--cmyk-gold);
+            padding: 8px 20px;
             border-radius: 8px;
-            padding: 0.5rem 1.25rem;
-            font-family: var(--font-mono);
-            font-size: 1.8rem;
-            font-weight: 800;
-            color: #FFFFFF;
-            letter-spacing: 4px;
-            box-shadow: inset 0 0 10px rgba(0,0,0,0.8), 0 0 15px rgba(0, 229, 255, 0.15);
-            position: relative;
-        }
-
-        .reg-plate::before {
-            content: 'IND';
-            font-size: 0.6rem;
-            color: var(--cyan-core);
-            position: absolute;
-            left: 6px;
-            top: 4px;
-            letter-spacing: 0;
-        }
-
-        .seal-stamp {
+            box-shadow: 0 0 15px rgba(255, 215, 0, 0.2);
             display: inline-flex;
+            flex-direction: column;
             align-items: center;
-            gap: 5px;
-            background: rgba(255, 215, 0, 0.1);
-            border: 1px solid var(--gold-seal);
-            color: var(--gold-seal);
-            padding: 4px 10px;
-            border-radius: 4px;
-            font-size: 0.7rem;
-            font-family: var(--font-mono);
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 1px;
         }
 
-        .ribbon-badges {
+        .plate-number {
+            font-family: var(--font-mono);
+            font-size: clamp(1.4rem, 4vw, 2.2rem);
+            font-weight: 900;
+            color: #FFF;
+            letter-spacing: 4px;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+
+        .plate-sub {
+            font-size: 0.6rem;
+            color: var(--cmyk-gold);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .badge-row {
             display: flex;
-            gap: 0.75rem;
+            gap: 8px;
             flex-wrap: wrap;
         }
 
         .pill-badge {
-            font-family: var(--font-mono);
-            font-size: 0.75rem;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.15);
             padding: 6px 12px;
             border-radius: 20px;
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            color: var(--text-main);
+            font-size: 0.75rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
             display: flex;
             align-items: center;
             gap: 6px;
         }
 
-        .pill-badge.active {
-            border-color: var(--green-active);
-            color: var(--green-active);
-            background: rgba(0, 255, 135, 0.05);
-        }
+        .pill-badge.valid { border-color: #00FF66; color: #00FF66; background: rgba(0, 255, 102, 0.08); }
+        .pill-badge.warn { border-color: var(--cmyk-gold); color: var(--cmyk-gold); background: rgba(255, 215, 0, 0.08); }
+        .pill-badge.alert { border-color: var(--cmyk-magenta); color: var(--cmyk-magenta); background: rgba(255, 0, 127, 0.08); }
 
-        .pill-badge.warning {
-            border-color: var(--magenta-plasma);
-            color: var(--magenta-plasma);
-            background: rgba(255, 0, 127, 0.05);
-        }
-
-        /* Dossier Sections Integrated Layout */
-        .dossier-body {
-            padding: 2rem;
+        /* Command Board Split Layout */
+        .dossier-grid {
             display: grid;
-            grid-template-columns: repeat(12, 1fr);
-            gap: 1.5rem;
-            background: rgba(10, 14, 23, 0.85);
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 25px;
         }
 
-        .section-box {
-            background: rgba(5, 6, 8, 0.5);
+        .dossier-section {
+            background: rgba(0, 0, 0, 0.3);
             border: 1px solid rgba(255, 255, 255, 0.05);
-            border-radius: 8px;
-            padding: 1.25rem;
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
+            border-left: 3px solid var(--cmyk-cyan);
+            border-radius: 6px;
+            padding: 16px;
         }
 
-        .sec-identity { grid-column: span 6; }
-        .sec-specs { grid-column: span 6; }
-        .sec-crypto { grid-column: span 12; }
-        .sec-compliance { grid-column: span 12; }
-
-        @media (max-width: 900px) {
-            .sec-identity, .sec-specs { grid-column: span 12; }
+        .dossier-section.alt-border {
+            border-left-color: var(--cmyk-magenta);
         }
 
-        .section-header {
+        .section-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--cmyk-cyan);
+            margin-bottom: 12px;
             display: flex;
             align-items: center;
             gap: 8px;
-            font-size: 0.75rem;
-            font-weight: 700;
-            font-family: var(--font-mono);
-            color: var(--cyan-core);
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            border-bottom: 1px dashed rgba(0, 229, 255, 0.2);
-            padding-bottom: 0.5rem;
         }
 
-        /* Key Value Typography */
-        .kv-group {
+        .alt-border .section-title { color: var(--cmyk-magenta); }
+
+        .key-val-list {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 10px;
         }
 
-        .kv-label {
-            font-size: 0.7rem;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        .kv-value {
-            font-size: 0.95rem;
-            font-weight: 600;
-            color: var(--text-main);
+        .kv-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+            gap: 10px;
             word-break: break-word;
         }
 
-        .kv-grid-2 {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 1rem;
+        .kv-key {
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            flex-shrink: 0;
+            max-width: 40%;
         }
 
-        .crypto-card {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: rgba(0, 0, 0, 0.4);
-            border: 1px dashed rgba(0, 229, 255, 0.2);
-            padding: 0.75rem 1rem;
-            border-radius: 6px;
-        }
-
-        .crypto-val {
+        .kv-val {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            text-align: right;
             font-family: var(--font-mono);
-            font-size: 1rem;
-            color: var(--cyan-core);
-            letter-spacing: 1px;
         }
 
-        .btn-copy {
+        .copy-btn {
             background: rgba(0, 229, 255, 0.1);
             border: 1px solid rgba(0, 229, 255, 0.3);
-            color: var(--cyan-core);
-            padding: 4px 8px;
-            border-radius: 4px;
+            color: var(--cmyk-cyan);
+            padding: 2px 6px;
+            border-radius: 3px;
             font-size: 0.65rem;
             cursor: pointer;
-            font-family: var(--font-mono);
+            margin-left: 6px;
             transition: all 0.2s;
         }
 
-        .btn-copy:hover {
-            background: var(--cyan-core);
-            color: #000;
-        }
+        .copy-btn:hover { background: var(--cmyk-cyan); color: #000; }
 
-        /* Tracker / Compliance Progress Lines */
-        .tracker-row {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .tracker-info {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.8rem;
-            font-family: var(--font-mono);
-        }
-
-        .progress-bar {
-            height: 4px;
-            width: 100%;
-            background: rgba(255, 255, 255, 0.08);
-            border-radius: 2px;
-            overflow: hidden;
-            position: relative;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: var(--cyan-core);
-            box-shadow: 0 0 8px var(--cyan-core);
-        }
-
-        /* Gatekeeper Modal Lockscreen */
-        .gatekeeper-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100vw; height: 100vh;
-            background: rgba(5, 6, 8, 0.95);
-            backdrop-filter: blur(30px);
-            z-index: 9999;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .gatekeeper-card {
-            width: 100%;
-            max-width: 420px;
-            padding: 2.5rem;
-            border-radius: 12px;
-            display: flex;
-            flex-direction: column;
-            gap: 1.5rem;
-            text-align: center;
-            border: 1px solid var(--magenta-plasma);
-            box-shadow: 0 0 30px rgba(255, 0, 127, 0.2);
-        }
-
-        .gatekeeper-title {
-            font-size: 1.2rem;
-            font-weight: 800;
-            letter-spacing: 2px;
-            color: var(--magenta-plasma);
-            text-transform: uppercase;
-        }
-
-        .passcode-input {
-            width: 100%;
-            background: rgba(0, 0, 0, 0.6);
-            border: 1px solid rgba(255, 0, 127, 0.4);
-            padding: 1rem;
-            border-radius: 6px;
-            color: #FFFFFF;
-            font-family: var(--font-mono);
-            font-size: 1.2rem;
-            text-align: center;
-            letter-spacing: 4px;
-            outline: none;
-        }
-
-        .passcode-input:focus {
-            border-color: var(--magenta-plasma);
-            box-shadow: 0 0 15px rgba(255, 0, 127, 0.3);
-        }
-
-        .btn-auth {
-            background: var(--magenta-plasma);
-            color: #FFFFFF;
-            border: none;
-            padding: 1rem;
-            border-radius: 6px;
-            font-family: var(--font-mono);
-            font-weight: 700;
-            font-size: 0.9rem;
-            cursor: pointer;
-            letter-spacing: 2px;
-            text-transform: uppercase;
-            transition: all 0.2s;
-        }
-
-        .btn-auth:hover {
-            box-shadow: 0 0 20px rgba(255, 0, 127, 0.5);
-            transform: translateY(-1px);
-        }
-
-        /* Error / System Alert Overlay */
+        /* ==========================================================================
+           6. SYSTEM ALERT OVERLAY & COOLDOWN OSD
+           ========================================================================== */
         .system-alert-overlay {
-            position: fixed;
-            top: 0; left: 0; width: 100vw; height: 100vh;
-            background: rgba(5, 6, 8, 0.85);
-            backdrop-filter: blur(20px);
-            z-index: 8888;
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 14, 23, 0.92);
+            backdrop-filter: blur(10px);
+            z-index: 50;
             display: none;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .alert-card {
-            width: 100%;
-            max-width: 480px;
-            padding: 2rem;
-            border-radius: 12px;
-            background: rgba(15, 18, 28, 0.95);
-            border: 1px solid var(--magenta-plasma);
-            box-shadow: 0 0 40px rgba(255, 0, 127, 0.3);
-            display: flex;
             flex-direction: column;
-            gap: 1.25rem;
+            justify-content: center;
+            align-items: center;
             text-align: center;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--cmyk-magenta);
+            box-shadow: inset 0 0 30px rgba(255, 0, 127, 0.2);
         }
 
         .alert-icon {
             font-size: 2.5rem;
-            color: var(--magenta-plasma);
+            margin-bottom: 10px;
         }
 
-        .alert-header {
-            font-family: var(--font-mono);
-            color: var(--magenta-plasma);
+        .alert-head {
+            color: var(--cmyk-magenta);
             font-size: 1.1rem;
+            letter-spacing: 2px;
             font-weight: 700;
-            letter-spacing: 1px;
+            margin-bottom: 8px;
         }
 
         .alert-body {
+            color: var(--text-secondary);
             font-size: 0.85rem;
-            color: var(--text-muted);
-            line-height: 1.5;
+            max-width: 400px;
+            margin-bottom: 15px;
         }
 
-        .alert-timer {
-            font-family: var(--font-mono);
-            font-size: 0.8rem;
-            color: var(--gold-seal);
-        }
-
-        /* Footer */
+        /* ==========================================================================
+           7. RESPONSIVE MEDIA QUERIES & FOOTER
+           ========================================================================== */
         footer {
-            margin-top: auto;
-            padding: 2rem;
             text-align: center;
+            padding: 20px;
             font-size: 0.8rem;
-            color: var(--text-muted);
+            color: var(--text-secondary);
             border-top: 1px solid rgba(255, 255, 255, 0.05);
-            background: rgba(5, 6, 8, 0.9);
-            z-index: 10;
+            margin-top: auto;
+            position: relative;
+            z-index: 5;
         }
 
-        .heart-pulse {
+        .heart-icon {
+            color: var(--cmyk-magenta);
             display: inline-block;
-            color: var(--magenta-plasma);
-            animation: heartbeat 1.2s infinite;
-            margin: 0 4px;
+            animation: heartbeat 1.5s infinite ease-in-out;
         }
 
         @keyframes heartbeat {
-            0% { transform: scale(1); }
-            14% { transform: scale(1.3); }
-            28% { transform: scale(1); }
-            42% { transform: scale(1.3); }
-            70% { transform: scale(1); }
+            0%, 100% { transform: scale(1); }
+            15% { transform: scale(1.25); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.15); }
         }
 
-        /* Utilities */
-        .hidden { display: none !important; }
+        @media (max-width: 768px) {
+            header { flex-direction: column; align-items: flex-start; }
+            .header-actions { width: 100%; justify-content: space-between; margin-top: 5px; }
+            .dossier-header-ribbon { flex-direction: column; align-items: flex-start; }
+            .plate-box { width: 100%; text-align: center; }
+            .kv-item { flex-direction: column; align-items: flex-start; gap: 2px; }
+            .kv-val { text-align: left; }
+            .kv-key { max-width: 100%; }
+        }
     </style>
 </head>
 <body>
 
     <!-- GATEKEEPER LOCKSCREEN -->
-    <div id="gatekeeperModal" class="gatekeeper-overlay">
-        <div class="glass-panel gatekeeper-card">
-            <div style="font-size: 2rem;">🔒</div>
-            <div class="gatekeeper-title">SECURITY GATEKEEPER</div>
-            <p style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">
-                RESTRICTED COMMAND MATRIX ACCESS.<br>ENTER LEVEL 5 CLEARANCE PASSCODE.
-            </p>
-            <input type="password" id="passcodeInput" class="passcode-input" placeholder="••••••••••" maxlength="10">
-            <button id="authBtn" class="btn-auth">AUTHENTICATE SYSTEM</button>
-            <div id="authError" style="color: var(--magenta-plasma); font-size: 0.75rem; font-family: var(--font-mono); display: none;">
-                ACCESS DENIED: INVALID CLEARANCE CODE
-            </div>
+    <div id="gatekeeper-overlay">
+        <div class="auth-card">
+            <h2>Security Gatekeeper</h2>
+            <p>LEVEL 5 EXECUTIVE AUTHENTICATION REQUIRED</p>
+            <input type="password" id="passcode-input" class="auth-input" placeholder="••••••••••" maxlength="10">
+            <button id="auth-btn" class="auth-btn">Authorize Access</button>
         </div>
     </div>
 
-    <!-- SYSTEM ERROR OVERLAY -->
-    <div id="alertOverlay" class="system-alert-overlay">
-        <div class="alert-card">
-            <div class="alert-icon">⚠️</div>
-            <div class="alert-header">[ INTELLIGENCE DATABASE UNREACHABLE ]</div>
-            <div class="alert-body">No record found for the provided query or target server timed out.</div>
-            <div id="alertLockoutTimer" class="alert-timer">LOCKOUT COOLDOWN: 10s</div>
-        </div>
-    </div>
-
-    <!-- MAIN HEADER -->
+    <!-- COMMAND HEADER -->
     <header>
-        <div class="brand-title-wrap">
-            <span class="brand-sub">NATIONAL INTELLIGENCE OSINT</span>
-            <span class="brand-heading">COMMAND MATRIX</span>
-        </div>
-
-        <div class="banner-center">
-            <span class="managed-by">MANAGED BY - VIKAS MISHRA</span>
+        <div class="brand-container">
+            <div class="brand-title">MANAGED BY - VIKAS MISHRA</div>
             <div class="status-pill">
-                <span class="status-dot"></span>
+                <span class="pulse-dot"></span>
                 SYSTEM OPERATIONAL | SECURE LEVEL 5
             </div>
         </div>
-
-        <div class="header-controls">
-            <button id="audioToggleBtn" class="btn-audio">
-                <span id="audioIcon">🔊</span> <span id="audioText">AUDIO ACTIVE</span>
-            </button>
+        <div class="header-actions">
+            <button id="audio-btn" class="audio-toggle">🔊 Audio Active</button>
         </div>
     </header>
 
-    <!-- MAIN WORKSPACE -->
+    <!-- MAIN INTERACTION AREA -->
     <main>
-        <!-- MODULE NAVIGATION -->
-        <div class="module-tabs">
-            <button id="tabVehicle" class="tab-btn active" onclick="switchModule('vehicle')">VEHICLE OSINT</button>
-            <button id="tabBank" class="tab-btn" onclick="switchModule('bank')">BANK IFSC LOCATOR</button>
-        </div>
+        <!-- SEARCH & MODULE CONTROL PANEL -->
+        <section class="search-panel">
+            <div class="tab-group">
+                <button class="tab-btn active" data-module="vehicle-alpha">⚪ Server Alpha (cjpindia)</button>
+                <button class="tab-btn" data-module="vehicle-beta">🔘 Server Beta (cjpen)</button>
+                <button class="tab-btn" data-module="ifsc-bank">🏦 Bank IFSC Search</button>
+            </div>
+            
+            <div class="input-box-wrapper">
+                <input type="text" id="target-query" class="query-input" placeholder="ENTER VEHICLE NUMBER (E.G. GJ05CX5487)" autocomplete="off">
+                <button id="execute-btn" class="exec-btn">EXECUTE SEARCH</button>
+            </div>
+        </section>
 
-        <!-- SEARCH CONSOLE -->
-        <div class="glass-panel search-console">
-            <!-- Vehicle Server Radios -->
-            <div id="vehicleEndpoints" class="endpoint-selector">
-                <span>TARGET NODE:</span>
-                <label class="radio-label active" id="lblAlpha">
-                    <input type="radio" name="serverNode" value="alpha" checked onchange="updateEndpointStyle()"> Server Alpha (cjpindia)
-                </label>
-                <label class="radio-label" id="lblBeta">
-                    <input type="radio" name="serverNode" value="beta" onchange="updateEndpointStyle()"> Server Beta (cjpen)
-                </label>
+        <!-- UNIFIED HOLOGRAM DOSSIER PANEL -->
+        <section id="dossier-container" class="dossier-panel">
+            <!-- Dynamic Alert Lockout Overlay -->
+            <div id="alert-overlay" class="system-alert-overlay">
+                <div class="alert-icon">⚠️</div>
+                <div class="alert-head">[ INTELLIGENCE DATABASE UNREACHABLE ]</div>
+                <div class="alert-body" id="alert-msg">No record found for the provided query or target server timed out.</div>
+                <div id="lockout-timer" style="color: var(--cmyk-gold); font-family: var(--font-mono); font-size: 0.8rem;">SYSTEM LOCKOUT: 10s</div>
             </div>
 
-            <!-- Search Bar Input -->
-            <div class="search-bar-wrap">
-                <div class="input-container">
-                    <input type="text" id="targetQueryInput" class="search-input" placeholder="ENTER VEHICLE NUMBER (E.G. GJ05CX5487)" autocomplete="off">
+            <!-- Header Ribbon -->
+            <div class="dossier-header-ribbon">
+                <div class="plate-box">
+                    <span id="display-plate" class="plate-number">GJ05CX5487</span>
+                    <span class="plate-sub">VERIFIED NATIONAL REGISTRATION</span>
                 </div>
-                <button id="btnExecuteSearch" class="btn-trigger" onclick="executeSearch()">
-                    <span id="btnSearchText">EXECUTE SEARCH</span>
-                </button>
+                <div class="badge-row" id="badge-container">
+                    <!-- Badges injected dynamically -->
+                </div>
             </div>
-        </div>
 
-        <!-- UNIFIED HUD DOSSIER PANEL -->
-        <div id="dossierContainer" class="dossier-wrapper glass-panel hidden">
-            <!-- Dynamic Content Injected Here -->
-        </div>
+            <!-- Integrated Data Command Board Grid -->
+            <div class="dossier-grid">
+                <!-- Section A: Entity Identity -->
+                <div class="dossier-section">
+                    <div class="section-title">👤 Entity Identity & Registration</div>
+                    <div class="key-val-list" id="sec-identity"></div>
+                </div>
+
+                <!-- Section B: Hardware Spec Sheet -->
+                <div class="dossier-section">
+                    <div class="section-title">⚙️ Hardware Specifications</div>
+                    <div class="key-val-list" id="sec-hardware"></div>
+                </div>
+
+                <!-- Section C: Cryptographic Identifiers -->
+                <div class="dossier-section alt-border">
+                    <div class="section-title">🔑 Serial & Engine Identifiers</div>
+                    <div class="key-val-list" id="sec-crypto"></div>
+                </div>
+
+                <!-- Section D: Compliance & Finance Tracker -->
+                <div class="dossier-section alt-border">
+                    <div class="section-title">📋 Compliance & Financial Details</div>
+                    <div class="key-val-list" id="sec-compliance"></div>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- FOOTER -->
     <footer>
-        © All Rights Reserved | Made with <span class="heart-pulse">❤️</span> by Vikas Mishra
+        © All Rights Reserved | Made with <span class="heart-icon">❤️</span> by Vikas Mishra
     </footer>
 
-    <!-- LOGIC & AUDIO ENGINE SCRIPT -->
+    <!-- JS ENGINE -->
     <script>
         /* ==========================================================================
-           AUDIO FEEDBACK ENGINE (WEB AUDIO API)
+           AUDIO SYNTHESIZER (PURE WEB AUDIO API)
            ========================================================================== */
-        class DynamicAudioEngine {
+        class SoundEngine {
             constructor() {
                 this.ctx = null;
-                this.isMuted = false;
+                this.muted = false;
             }
 
             init() {
                 if (!this.ctx) {
-                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-                    this.ctx = new AudioCtx();
+                    this.ctx = new (window.AudioContext || window.webkitAudioContext)();
                 }
             }
 
-            playKeyClick() {
-                if (this.isMuted) return;
-                this.init();
+            playClick() {
+                if (this.muted || !this.ctx) return;
                 const osc = this.ctx.createOscillator();
                 const gain = this.ctx.createGain();
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(800, this.ctx.currentTime);
-                gain.gain.setValueAtTime(0.02, this.ctx.currentTime);
+                gain.gain.setValueAtTime(0.03, this.ctx.currentTime);
                 gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.05);
                 osc.connect(gain);
                 gain.connect(this.ctx.destination);
@@ -852,456 +690,310 @@
                 osc.stop(this.ctx.currentTime + 0.05);
             }
 
-            playSuccessChime() {
-                if (this.isMuted) return;
-                this.init();
-                const now = this.ctx.currentTime;
-                
-                const osc1 = this.ctx.createOscillator();
-                const osc2 = this.ctx.createOscillator();
-                const gain = this.ctx.createGain();
-
-                osc1.type = 'triangle';
-                osc2.type = 'sine';
-
-                osc1.frequency.setValueAtTime(523.25, now); // C5
-                osc1.frequency.exponentialRampToValueAtTime(1046.50, now + 0.15); // C6
-
-                osc2.frequency.setValueAtTime(659.25, now + 0.05); // E5
-
-                gain.gain.setValueAtTime(0.08, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-
-                osc1.connect(gain);
-                osc2.connect(gain);
-                gain.connect(this.ctx.destination);
-
-                osc1.start(now);
-                osc2.start(now + 0.05);
-                osc1.stop(now + 0.3);
-                osc2.stop(now + 0.3);
-            }
-
-            playErrorTone() {
-                if (this.isMuted) return;
-                this.init();
+            playChime() {
+                if (this.muted || !this.ctx) return;
                 const now = this.ctx.currentTime;
                 const osc = this.ctx.createOscillator();
                 const gain = this.ctx.createGain();
-
-                osc.type = 'sawtooth';
-                osc.frequency.setValueAtTime(180, now);
-                osc.frequency.setValueAtTime(110, now + 0.1);
-
-                gain.gain.setValueAtTime(0.1, now);
-                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(523.25, now); // C5
+                osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.15); // E5
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
                 osc.connect(gain);
                 gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(now + 0.3);
+            }
 
-                osc.start(now);
+            playError() {
+                if (this.muted || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, now);
+                osc.frequency.setValueAtTime(100, now + 0.1);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
                 osc.stop(now + 0.25);
             }
-
-            toggleMute() {
-                this.isMuted = !this.isMuted;
-                return this.isMuted;
-            }
         }
 
-        const soundEngine = new DynamicAudioEngine();
+        const audio = new SoundEngine();
 
         /* ==========================================================================
-           SECURITY HARDENING & ANTI-INSPECTION
+           STATE & CONFIGURATION
            ========================================================================== */
+        let activeModule = 'vehicle-alpha';
+        let isCooldown = false;
+        const SECRET_PASS = "9696159863";
+
+        // DOM Nodes
+        const gatekeeper = document.getElementById('gatekeeper-overlay');
+        const passInput = document.getElementById('passcode-input');
+        const authBtn = document.getElementById('auth-btn');
+        const queryInput = document.getElementById('target-query');
+        const execBtn = document.getElementById('execute-btn');
+        const dossier = document.getElementById('dossier-container');
+        const alertOverlay = document.getElementById('alert-overlay');
+        const audioBtn = document.getElementById('audio-btn');
+
+        /* ==========================================================================
+           SECURITY HARDENING & AUTHENTICATION
+           ========================================================================== */
+        // Anti-inspection handlers
         document.addEventListener('contextmenu', e => e.preventDefault());
-        
         document.addEventListener('keydown', e => {
-            if (
-                e.key === 'F12' ||
-                (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key)) ||
-                (e.ctrlKey && e.key === 'u')
-            ) {
+            if (e.keyCode === 123 || 
+                (e.ctrlKey && e.shiftKey && (e.keyCode === 73 || e.keyCode === 74 || e.keyCode === 67)) || 
+                (e.ctrlKey && e.keyCode === 85)) {
                 e.preventDefault();
-                soundEngine.playErrorTone();
             }
         });
 
-        /* ==========================================================================
-           GATEKEEPER AUTHENTICATION
-           ========================================================================== */
-        const PASSCODE = "9696159863";
-        const gatekeeperModal = document.getElementById('gatekeeperModal');
-        const passcodeInput = document.getElementById('passcodeInput');
-        const authBtn = document.getElementById('authBtn');
-        const authError = document.getElementById('authError');
-
-        authBtn.addEventListener('click', validateAuth);
-        passcodeInput.addEventListener('keypress', (e) => {
-            soundEngine.playKeyClick();
-            if (e.key === 'Enter') validateAuth();
-        });
-
-        function validateAuth() {
-            if (passcodeInput.value === PASSCODE) {
-                soundEngine.playSuccessChime();
-                gatekeeperModal.style.display = 'none';
+        // Passcode Validation
+        function handleAuth() {
+            audio.init();
+            if (passInput.value === SECRET_PASS) {
+                audio.playChime();
+                gatekeeper.style.display = 'none';
             } else {
-                soundEngine.playErrorTone();
-                authError.style.display = 'block';
-                passcodeInput.value = '';
+                audio.playError();
+                passInput.style.borderColor = 'var(--cmyk-magenta)';
+                passInput.value = '';
             }
         }
 
-        /* ==========================================================================
-           AUDIO CONTROLLER TOGGLE
-           ========================================================================== */
-        const audioToggleBtn = document.getElementById('audioToggleBtn');
-        const audioIcon = document.getElementById('audioIcon');
-        const audioText = document.getElementById('audioText');
+        authBtn.addEventListener('click', handleAuth);
+        passInput.addEventListener('keypress', e => { if (e.key === 'Enter') handleAuth(); });
 
-        audioToggleBtn.addEventListener('click', () => {
-            const muted = soundEngine.toggleMute();
-            if (muted) {
-                audioIcon.textContent = '🔇';
-                audioText.textContent = 'MUTED';
-                audioToggleBtn.style.borderColor = 'var(--text-muted)';
-                audioToggleBtn.style.color = 'var(--text-muted)';
-            } else {
-                audioIcon.textContent = '🔊';
-                audioText.textContent = 'AUDIO ACTIVE';
-                audioToggleBtn.style.borderColor = 'var(--cyan-core)';
-                audioToggleBtn.style.color = 'var(--cyan-core)';
-                soundEngine.playSuccessChime();
-            }
-        });
-
-        /* ==========================================================================
-           MODULE & INPUT HANDLING
-           ========================================================================== */
-        let activeModule = 'vehicle';
-        const targetInput = document.getElementById('targetQueryInput');
-        const vehicleEndpoints = document.getElementById('vehicleEndpoints');
-
-        function switchModule(module) {
-            soundEngine.playKeyClick();
-            activeModule = module;
-            document.getElementById('tabVehicle').classList.toggle('active', module === 'vehicle');
-            document.getElementById('tabBank').classList.toggle('active', module === 'bank');
-            document.getElementById('dossierContainer').classList.add('hidden');
-
-            if (module === 'vehicle') {
-                vehicleEndpoints.style.display = 'flex';
-                targetInput.placeholder = "ENTER VEHICLE NUMBER (E.G. GJ05CX5487)";
-            } else {
-                vehicleEndpoints.style.display = 'none';
-                targetInput.placeholder = "ENTER BANK IFSC CODE (E.G. SBIN0000241)";
-            }
-            targetInput.value = '';
-        }
-
-        targetInput.addEventListener('input', (e) => {
-            soundEngine.playKeyClick();
-            // Sanitization: Strip spaces & convert to UPPERCASE
+        // Sanitization & Sound triggers on input
+        queryInput.addEventListener('input', (e) => {
+            audio.init();
+            audio.playClick();
             e.target.value = e.target.value.replace(/\s+/g, '').toUpperCase();
         });
 
-        function updateEndpointStyle() {
-            soundEngine.playKeyClick();
-            const isAlpha = document.querySelector('input[name="serverNode"]:checked').value === 'alpha';
-            document.getElementById('lblAlpha').classList.toggle('active', isAlpha);
-            document.getElementById('lblBeta').classList.toggle('active', !isAlpha);
-        }
+        audioBtn.addEventListener('click', () => {
+            audio.muted = !audio.muted;
+            audioBtn.textContent = audio.muted ? '🔇 Muted' : '🔊 Audio Active';
+        });
 
         /* ==========================================================================
-           DATA CLEANING & DYNAMIC PARSING
+           MODULE & TAB NAVIGATION
+           ========================================================================== */
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                audio.init();
+                audio.playClick();
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                e.target.classList.add('active');
+                activeModule = e.target.dataset.module;
+
+                if (activeModule === 'ifsc-bank') {
+                    queryInput.placeholder = "ENTER BANK IFSC CODE (E.G. SBIN0000691)";
+                } else {
+                    queryInput.placeholder = "ENTER VEHICLE NUMBER (E.G. GJ05CX5487)";
+                }
+            });
+        });
+
+        /* ==========================================================================
+           API PARSING ENGINE & DATA CLEANER
            ========================================================================== */
         function isValidValue(val) {
             if (val === null || val === undefined) return false;
             const str = String(val).trim().toUpperCase();
-            return !(str === '' || str === 'N/A' || str === '0000-00-00' || str === 'NULL' || str === 'UNDEFINED');
+            return str !== "" && str !== "N/A" && str !== "NA" && str !== "0000-00-00" && str !== "NULL";
         }
 
-        function camelToTitle(str) {
-            return str
-                .replace(/([A-Z])/g, ' $1')
-                .replace(/^./, (s) => s.toUpperCase())
-                .replace(/_/g, ' ');
+        function createKvRow(keyLabel, value, copyable = false) {
+            if (!isValidValue(value)) return '';
+            
+            const btnHtml = copyable ? 
+                `<button class="copy-btn" onclick="navigator.clipboard.writeText('${value}'); audio.playClick();">COPY</button>` : '';
+
+            return `
+                <div class="kv-item">
+                    <span class="kv-key">${keyLabel}</span>
+                    <span class="kv-val">${value} ${btnHtml}</span>
+                </div>
+            `;
         }
 
         /* ==========================================================================
-           SEARCH EXECUTION & COOLDOWN
+           SEARCH EXECUTION ENGINE
            ========================================================================== */
-        let isCoolingDown = false;
-        const btnExecute = document.getElementById('btnExecuteSearch');
-        const btnText = document.getElementById('btnSearchText');
+        execBtn.addEventListener('click', executeQuery);
+        queryInput.addEventListener('keypress', e => { if (e.key === 'Enter') executeQuery(); });
 
-        async function executeSearch() {
-            if (isCoolingDown) return;
-            const query = targetInput.value.trim();
-            if (!query) {
-                soundEngine.playErrorTone();
-                return;
-            }
+        async function executeQuery() {
+            const query = queryInput.value.trim();
+            if (!query || isCooldown) return;
 
-            // Start Search Cooldown (5 Seconds)
+            audio.init();
+            audio.playClick();
+
+            // Enforce 5s Cooldown
             startCooldown(5);
 
-            soundEngine.playKeyClick();
-            btnText.textContent = "SCANNING...";
+            dossier.style.display = 'block';
+            alertOverlay.style.display = 'none';
+            document.getElementById('display-plate').textContent = query;
+
+            let url = '';
+            if (activeModule === 'vehicle-alpha') {
+                url = `https://cjpindia.vercel.app/api/vehicle-details/${query}`;
+            } else if (activeModule === 'vehicle-beta') {
+                url = `https://cjpen.vercel.app/vehicle/${query}`;
+            } else if (activeModule === 'ifsc-bank') {
+                url = `https://ifsc.razorpay.com/${query}`;
+            }
 
             try {
-                if (activeModule === 'vehicle') {
-                    await fetchVehicleData(query);
-                } else {
-                    await fetchBankData(query);
-                }
+                const response = await fetch(url);
+                if (!response.ok) throw new Error("Endpoint returned non-200");
+                const rawData = await response.json();
+
+                // Dynamic extraction based on backend response shape
+                const data = rawData.data || rawData.result || rawData;
+
+                audio.playChime();
+                renderDossier(data);
+
             } catch (err) {
-                triggerSystemAlert();
-            } finally {
-                if (!isCoolingDown) btnText.textContent = "EXECUTE SEARCH";
+                audio.playError();
+                triggerAlertLockout("No record found for target input or database connection timed out.");
             }
         }
 
-        function startCooldown(seconds) {
-            isCoolingDown = true;
-            btnExecute.disabled = true;
-            let remaining = seconds;
+        /* ==========================================================================
+           DYNAMIC RENDERING & DOM INJECTION
+           ========================================================================== */
+        function renderDossier(data) {
+            const badgesContainer = document.getElementById('badge-container');
+            const secIdentity = document.getElementById('sec-identity');
+            const secHardware = document.getElementById('sec-hardware');
+            const secCrypto = document.getElementById('sec-crypto');
+            const secCompliance = document.getElementById('sec-compliance');
 
-            const interval = setInterval(() => {
-                btnText.textContent = `COOLING DOWN: ${remaining}s`;
+            badgesContainer.innerHTML = '';
+            secIdentity.innerHTML = '';
+            secHardware.innerHTML = '';
+            secCrypto.innerHTML = '';
+            secCompliance.innerHTML = '';
+
+            if (activeModule === 'ifsc-bank') {
+                // Bank Profile Layout
+                secIdentity.innerHTML = 
+                    createKvRow("Bank Name", data.BANK) +
+                    createKvRow("Branch", data.BRANCH) +
+                    createKvRow("IFSC Code", data.IFSC, true);
+
+                secHardware.innerHTML = 
+                    createKvRow("MICR Code", data.MICR, true) +
+                    createKvRow("Bank Code", data.BANKCODE);
+
+                secCrypto.innerHTML = 
+                    createKvRow("City", data.CITY) +
+                    createKvRow("District", data.DISTRICT) +
+                    createKvRow("State", data.STATE);
+
+                secCompliance.innerHTML = 
+                    createKvRow("Address", data.ADDRESS);
+
+                badgesContainer.innerHTML = `
+                    <span class="pill-badge ${data.UPI ? 'valid' : 'alert'}">UPI: ${data.UPI ? 'ACTIVE' : 'INACTIVE'}</span>
+                    <span class="pill-badge ${data.NEFT ? 'valid' : 'alert'}">NEFT: ${data.NEFT ? 'ACTIVE' : 'INACTIVE'}</span>
+                    <span class="pill-badge ${data.IMPS ? 'valid' : 'alert'}">IMPS: ${data.IMPS ? 'ACTIVE' : 'INACTIVE'}</span>
+                `;
+            } else {
+                // Vehicle Intelligence Dossier Layout
+                const owner = data.owner_name || data.owner || data.ownerName;
+                const father = data.father_name || data.fatherName;
+                const rto = data.rto_name || data.rto || data.registered_at;
+                const address = data.present_address || data.permanent_address || data.address;
+
+                const maker = data.maker_description || data.maker || data.manufacturer;
+                const model = data.maker_model || data.model;
+                const vClass = data.vehicle_class || data.class;
+                const fuel = data.fuel_type || data.fuel;
+
+                const chassis = data.chassis_number || data.chassis;
+                const engine = data.engine_number || data.engine;
+
+                const insExpiry = data.insurance_expiry || data.insurance_upto || data.insuranceValidUpto;
+                const pucExpiry = data.puc_expiry || data.puc_upto || data.pucValidUpto;
+                const financier = data.financier_name || data.financier;
+
+                secIdentity.innerHTML = 
+                    createKvRow("Owner Name", owner) +
+                    createKvRow("Father/Relative", father) +
+                    createKvRow("RTO Location", rto) +
+                    createKvRow("Address", address);
+
+                secHardware.innerHTML = 
+                    createKvRow("Manufacturer", maker) +
+                    createKvRow("Model / Variant", model) +
+                    createKvRow("Vehicle Class", vClass) +
+                    createKvRow("Fuel Type", fuel);
+
+                secCrypto.innerHTML = 
+                    createKvRow("Chassis Number", chassis, true) +
+                    createKvRow("Engine Serial", engine, true);
+
+                secCompliance.innerHTML = 
+                    createKvRow("Insurance Expiry", insExpiry) +
+                    createKvRow("PUC Expiry", pucExpiry) +
+                    createKvRow("Financier", financier);
+
+                // Top Ribbon Badges
+                badgesContainer.innerHTML = `
+                    <span class="pill-badge ${isValidValue(insExpiry) ? 'valid' : 'warn'}">INSURANCE: ${insExpiry || 'UNKNOWN'}</span>
+                    <span class="pill-badge ${isValidValue(pucExpiry) ? 'valid' : 'warn'}">PUC: ${pucExpiry || 'UNKNOWN'}</span>
+                    <span class="pill-badge">${fuel || 'VEHICLE OSINT'}</span>
+                `;
+            }
+        }
+
+        /* ==========================================================================
+           LOCKOUT TIMERS & COOLDOWNS
+           ========================================================================== */
+        function startCooldown(seconds) {
+            isCooldown = true;
+            execBtn.disabled = true;
+            let remaining = seconds;
+            
+            const timer = setInterval(() => {
                 remaining--;
-                if (remaining < 0) {
-                    clearInterval(interval);
-                    isCoolingDown = false;
-                    btnExecute.disabled = false;
-                    btnText.textContent = "EXECUTE SEARCH";
+                execBtn.textContent = `COOLING: ${remaining}s`;
+                if (remaining <= 0) {
+                    clearInterval(timer);
+                    isCooldown = false;
+                    execBtn.disabled = false;
+                    execBtn.textContent = "EXECUTE SEARCH";
                 }
             }, 1000);
         }
 
-        /* ==========================================================================
-           API FETCH & RENDERING LOGIC
-           ========================================================================== */
-        async function fetchVehicleData(vehicleNo) {
-            const server = document.querySelector('input[name="serverNode"]:checked').value;
-            const url = server === 'alpha'
-                ? `https://cjpindia.vercel.app/api/vehicle-details/${vehicleNo}`
-                : `https://cjpen.vercel.app/vehicle/${vehicleNo}`;
-
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 6000);
-
-            try {
-                const res = await fetch(url, { signal: controller.signal });
-                clearTimeout(timeoutId);
-                if (!res.ok) throw new Error("Network Response Error");
-                
-                const json = await res.json();
-                // Normalize payload structure
-                const data = json.data || json.result || json;
-
-                if (!data || Object.keys(data).length === 0) {
-                    throw new Error("Empty Payload");
-                }
-
-                soundEngine.playSuccessChime();
-                renderVehicleDossier(vehicleNo, data);
-            } catch (err) {
-                soundEngine.playErrorTone();
-                triggerSystemAlert();
-            }
-        }
-
-        async function fetchBankData(ifsc) {
-            const url = `https://ifsc.razorpay.com/${ifsc}`;
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 6000);
-
-            try {
-                const res = await fetch(url, { signal: controller.signal });
-                clearTimeout(timeoutId);
-                if (!res.ok) throw new Error("IFSC Not Found");
-
-                const data = await res.json();
-                soundEngine.playSuccessChime();
-                renderBankDossier(data);
-            } catch (err) {
-                soundEngine.playErrorTone();
-                triggerSystemAlert();
-            }
-        }
-
-        /* ==========================================================================
-           DOSSIER RENDERERS
-           ========================================================================== */
-        function renderVehicleDossier(regNo, d) {
-            const container = document.getElementById('dossierContainer');
+        function triggerAlertLockout(msg) {
+            alertOverlay.style.display = 'flex';
+            document.getElementById('alert-msg').textContent = msg;
             
-            // Extract standard or dynamic fields safely
-            const owner = d.ownerName || d.owner || d.owner_name;
-            const father = d.fatherName || d.father_name || d.husbandName;
-            const rto = d.rto || d.rtoName || d.registeredAt;
-            const address = d.address || d.permanentAddress || d.presentAddress;
-
-            const maker = d.maker || d.manufacturer || d.brand;
-            const model = d.model || d.vehicleModel;
-            const variant = d.variant || d.modelVariant;
-            const fuel = d.fuelType || d.fuel;
-            const regDate = d.registrationDate || d.regDate;
-
-            const chassis = d.chassisNumber || d.chassis;
-            const engine = d.engineNumber || d.engine;
-
-            const insuranceExp = d.insuranceExpiry || d.insuranceUpto;
-            const pucNo = d.pucNumber || d.pucNo;
-            const pucExp = d.pucValidDate || d.pucUpto;
-            const financier = d.financier || d.financer;
-
-            container.innerHTML = `
-                <!-- Ribbon Header -->
-                <div class="dossier-ribbon">
-                    <div class="plate-container">
-                        <div class="reg-plate">${regNo}</div>
-                        <div class="seal-stamp">✔ VERIFIED RECORD</div>
-                    </div>
-                    <div class="ribbon-badges">
-                        ${isValidValue(insuranceExp) ? `<div class="pill-badge active">🛡️ INS: ${insuranceExp}</div>` : ''}
-                        ${isValidValue(pucExp) ? `<div class="pill-badge active">🌱 PUC: ${pucExp}</div>` : ''}
-                        ${isValidValue(fuel) ? `<div class="pill-badge">⛽ ${fuel}</div>` : ''}
-                    </div>
-                </div>
-
-                <!-- Integrated Command Board -->
-                <div class="dossier-body">
-                    <!-- Section A: Identity -->
-                    <div class="section-box sec-identity">
-                        <div class="section-header">👤 SECTION A: ENTITY IDENTITY</div>
-                        ${isValidValue(owner) ? `<div class="kv-group"><span class="kv-label">REGISTERED OWNER</span><span class="kv-value" style="color:var(--cyan-core);">${owner}</span></div>` : ''}
-                        ${isValidValue(father) ? `<div class="kv-group"><span class="kv-label">FATHER / RELATIVE NAME</span><span class="kv-value">${father}</span></div>` : ''}
-                        ${isValidValue(rto) ? `<div class="kv-group"><span class="kv-label">RTO JURISDICTION</span><span class="kv-value">${rto}</span></div>` : ''}
-                        ${isValidValue(address) ? `<div class="kv-group"><span class="kv-label">PERMANENT ADDRESS</span><span class="kv-value" style="font-size:0.85rem; line-height:1.4;">${address}</span></div>` : ''}
-                    </div>
-
-                    <!-- Section B: Specs -->
-                    <div class="section-box sec-specs">
-                        <div class="section-header">⚙️ SECTION B: HARDWARE SPEC SHEET</div>
-                        <div class="kv-grid-2">
-                            ${isValidValue(maker) ? `<div class="kv-group"><span class="kv-label">MANUFACTURER</span><span class="kv-value">${maker}</span></div>` : ''}
-                            ${isValidValue(model) ? `<div class="kv-group"><span class="kv-label">MODEL</span><span class="kv-value">${model}</span></div>` : ''}
-                            ${isValidValue(variant) ? `<div class="kv-group"><span class="kv-label">VARIANT</span><span class="kv-value">${variant}</span></div>` : ''}
-                            ${isValidValue(regDate) ? `<div class="kv-group"><span class="kv-label">REG. DATE</span><span class="kv-value">${regDate}</span></div>` : ''}
-                        </div>
-                    </div>
-
-                    <!-- Section C: Cryptographic Serial Identifiers -->
-                    <div class="section-box sec-crypto">
-                        <div class="section-header">🔐 SECTION C: CRYPTOGRAPHIC IDENTIFIERS</div>
-                        <div class="kv-grid-2">
-                            ${isValidValue(chassis) ? `
-                            <div class="crypto-card">
-                                <div>
-                                    <div class="kv-label">CHASSIS SERIAL</div>
-                                    <div class="crypto-val">${chassis}</div>
-                                </div>
-                                <button class="btn-copy" onclick="copyToClipboard('${chassis}')">COPY</button>
-                            </div>` : ''}
-
-                            ${isValidValue(engine) ? `
-                            <div class="crypto-card">
-                                <div>
-                                    <div class="kv-label">ENGINE SERIAL</div>
-                                    <div class="crypto-val">${engine}</div>
-                                </div>
-                                <button class="btn-copy" onclick="copyToClipboard('${engine}')">COPY</button>
-                            </div>` : ''}
-                        </div>
-                    </div>
-
-                    <!-- Section D: Compliance & Financier Tracker -->
-                    <div class="section-box sec-compliance">
-                        <div class="section-header">📊 SECTION D: COMPLIANCE & FINANCIER TRACKER</div>
-                        <div class="kv-grid-2">
-                            ${isValidValue(pucNo) ? `<div class="kv-group"><span class="kv-label">PUC CERTIFICATE NO.</span><span class="kv-value">${pucNo}</span></div>` : ''}
-                            ${isValidValue(financier) ? `<div class="kv-group"><span class="kv-label">FINANCIER / HYPOTHECATION</span><span class="kv-value" style="color:var(--gold-seal);">${financier}</span></div>` : ''}
-                        </div>
-
-                        ${isValidValue(insuranceExp) ? `
-                        <div class="tracker-row" style="margin-top: 0.5rem;">
-                            <div class="tracker-info">
-                                <span style="color:var(--text-muted);">INSURANCE EXPIRY STATUS</span>
-                                <span style="color:var(--cyan-core);">${insuranceExp}</span>
-                            </div>
-                            <div class="progress-bar"><div class="progress-fill" style="width: 85%;"></div></div>
-                        </div>` : ''}
-                    </div>
-                </div>
-            `;
-            container.classList.remove('hidden');
-        }
-
-        function renderBankDossier(b) {
-            const container = document.getElementById('dossierContainer');
-
-            container.innerHTML = `
-                <div class="dossier-ribbon">
-                    <div class="plate-container">
-                        <div class="reg-plate" style="font-size:1.4rem;">${b.IFSC}</div>
-                        <div class="seal-stamp">🏛️ OFFICIAL BANK NODE</div>
-                    </div>
-                    <div class="ribbon-badges">
-                        <div class="pill-badge ${b.UPI ? 'active' : ''}">UPI: ${b.UPI ? 'ENABLED' : 'N/A'}</div>
-                        <div class="pill-badge ${b.NEFT ? 'active' : ''}">NEFT: ${b.NEFT ? 'ENABLED' : 'N/A'}</div>
-                        <div class="pill-badge ${b.RTGS ? 'active' : ''}">RTGS: ${b.RTGS ? 'ENABLED' : 'N/A'}</div>
-                        <div class="pill-badge ${b.IMPS ? 'active' : ''}">IMPS: ${b.IMPS ? 'ENABLED' : 'N/A'}</div>
-                    </div>
-                </div>
-
-                <div class="dossier-body">
-                    <div class="section-box sec-identity">
-                        <div class="section-header">🏛️ BANK PROFILE & JURISDICTION</div>
-                        <div class="kv-group"><span class="kv-label">BANK NAME</span><span class="kv-value" style="color:var(--cyan-core); font-size:1.2rem;">${b.BANK}</span></div>
-                        <div class="kv-group"><span class="kv-label">BRANCH</span><span class="kv-value">${b.BRANCH}</span></div>
-                        <div class="kv-group"><span class="kv-label">FULL ADDRESS</span><span class="kv-value" style="font-size:0.85rem; line-height:1.4;">${b.ADDRESS}</span></div>
-                    </div>
-
-                    <div class="section-box sec-specs">
-                        <div class="section-header">📍 LOCATION & CODES</div>
-                        <div class="kv-grid-2">
-                            <div class="kv-group"><span class="kv-label">CITY</span><span class="kv-value">${b.CITY}</span></div>
-                            <div class="kv-group"><span class="kv-label">DISTRICT</span><span class="kv-value">${b.DISTRICT}</span></div>
-                            <div class="kv-group"><span class="kv-label">STATE</span><span class="kv-value">${b.STATE}</span></div>
-                            <div class="kv-group"><span class="kv-label">MICR CODE</span><span class="kv-value" style="font-family:var(--font-mono);">${b.MICR || 'N/A'}</span></div>
-                        </div>
-                    </div>
-                </div>
-            `;
-            container.classList.remove('hidden');
-        }
-
-        /* ==========================================================================
-           UTILITIES: COPY & ALERTS
-           ========================================================================== */
-        function copyToClipboard(text) {
-            soundEngine.playKeyClick();
-            navigator.clipboard.writeText(text);
-            alert(`COPIED TO SYSTEM CLIPBOARD: ${text}`);
-        }
-
-        function triggerSystemAlert() {
-            const overlay = document.getElementById('alertOverlay');
-            const timerEl = document.getElementById('alertLockoutTimer');
-            overlay.style.display = 'flex';
-
-            let count = 10;
-            timerEl.textContent = `LOCKOUT COOLDOWN: ${count}s`;
+            let lockout = 10;
+            const lockTimer = document.getElementById('lockout-timer');
+            lockTimer.textContent = `SYSTEM LOCKOUT: ${lockout}s`;
 
             const interval = setInterval(() => {
-                count--;
-                timerEl.textContent = `LOCKOUT COOLDOWN: ${count}s`;
-                if (count <= 0) {
+                lockout--;
+                lockTimer.textContent = `SYSTEM LOCKOUT: ${lockout}s`;
+                if (lockout <= 0) {
                     clearInterval(interval);
-                    overlay.style.display = 'none';
+                    alertOverlay.style.display = 'none';
                 }
             }, 1000);
         }
